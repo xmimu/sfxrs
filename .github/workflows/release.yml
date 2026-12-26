@@ -47,11 +47,11 @@ jobs:
           mkdir "$name"
           cp target/release/sfxrs target/release/sfxrs-cli README.md LICENSE "$name/"
           zip -r "${name}.zip" "$name"
-          mkdir -p sfxrs/bin
-          cp skills/sfxrs/SKILL.md sfxrs/SKILL.md
-          cp target/release/sfxrs-cli sfxrs/bin/sfxrs-cli
-          chmod +x sfxrs/bin/sfxrs-cli
-          zip -r "sfxrs-skill-${version}-linux-x86_64.zip" sfxrs
+          mkdir -p skill-package/sfxrs/bin
+          cp skills/sfxrs/SKILL.md skill-package/sfxrs/SKILL.md
+          cp target/release/sfxrs-cli skill-package/sfxrs/bin/sfxrs-cli
+          chmod +x skill-package/sfxrs/bin/sfxrs-cli
+          (cd skill-package && zip -r "../sfxrs-skill-${version}-linux-x86_64.zip" sfxrs)
 
       - uses: actions/upload-artifact@v4
         with:
@@ -81,10 +81,10 @@ jobs:
           New-Item -ItemType Directory -Path $name | Out-Null
           Copy-Item target/release/sfxrs.exe, target/release/sfxrs-cli.exe, README.md, LICENSE -Destination $name
           Compress-Archive -Path $name -DestinationPath "$name.zip"
-          New-Item -ItemType Directory -Force -Path sfxrs/bin | Out-Null
-          Copy-Item skills/sfxrs/SKILL.md sfxrs/SKILL.md
-          Copy-Item target/release/sfxrs-cli.exe sfxrs/bin/sfxrs-cli.exe
-          Compress-Archive -Path sfxrs -DestinationPath "sfxrs-skill-$version-windows-x86_64.zip"
+          New-Item -ItemType Directory -Force -Path skill-package/sfxrs/bin | Out-Null
+          Copy-Item skills/sfxrs/SKILL.md skill-package/sfxrs/SKILL.md
+          Copy-Item target/release/sfxrs-cli.exe skill-package/sfxrs/bin/sfxrs-cli.exe
+          Compress-Archive -Path skill-package/sfxrs -DestinationPath "sfxrs-skill-$version-windows-x86_64.zip"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -128,11 +128,11 @@ jobs:
           mkdir "$name"
           cp sfxrs sfxrs-cli README.md LICENSE "$name/"
           zip -r "${name}.zip" "$name"
-          mkdir -p sfxrs/bin
-          cp skills/sfxrs/SKILL.md sfxrs/SKILL.md
-          cp sfxrs-cli sfxrs/bin/sfxrs-cli
-          chmod +x sfxrs/bin/sfxrs-cli
-          zip -r "sfxrs-skill-${version}-macos-universal.zip" sfxrs
+          mkdir -p skill-package/sfxrs/bin
+          cp skills/sfxrs/SKILL.md skill-package/sfxrs/SKILL.md
+          cp sfxrs-cli skill-package/sfxrs/bin/sfxrs-cli
+          chmod +x skill-package/sfxrs/bin/sfxrs-cli
+          (cd skill-package && zip -r "../sfxrs-skill-${version}-macos-universal.zip" sfxrs)
 
       - uses: actions/upload-artifact@v4
         with:
