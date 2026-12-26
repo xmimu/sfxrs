@@ -36,14 +36,16 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Build release binary
-        run: cargo build --release
+        run: |
+          cargo build --release
+          cargo build --release --no-default-features --features cli --bin sfxrs-cli
 
       - name: Package
         run: |
           version="${GITHUB_REF_NAME#v}"
           name="sfxrs-${version}-linux-x86_64"
           mkdir "$name"
-          cp target/release/sfxrs README.md LICENSE "$name/"
+          cp target/release/sfxrs target/release/sfxrs-cli README.md LICENSE "$name/"
           zip -r "${name}.zip" "$name"
 
       - uses: actions/upload-artifact@v4
@@ -62,7 +64,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Build release binary
-        run: cargo build --release
+        run: |
+          cargo build --release
+          cargo build --release --no-default-features --features cli --bin sfxrs-cli
 
       - name: Package
         shell: pwsh
@@ -70,7 +74,7 @@ jobs:
           $version = "${env:GITHUB_REF_NAME}".TrimStart("v")
           $name = "sfxrs-$version-windows-x86_64"
           New-Item -ItemType Directory -Path $name | Out-Null
-          Copy-Item target/release/sfxrs.exe, README.md, LICENSE -Destination $name
+          Copy-Item target/release/sfxrs.exe, target/release/sfxrs-cli.exe, README.md, LICENSE -Destination $name
           Compress-Archive -Path $name -DestinationPath "$name.zip"
 
       - uses: actions/upload-artifact@v4
@@ -94,6 +98,8 @@ jobs:
         run: |
           cargo build --release --target x86_64-apple-darwin
           cargo build --release --target aarch64-apple-darwin
+          cargo build --release --no-default-features --features cli --bin sfxrs-cli --target x86_64-apple-darwin
+          cargo build --release --no-default-features --features cli --bin sfxrs-cli --target aarch64-apple-darwin
 
       - name: Combine into universal binary
         run: |
@@ -101,13 +107,17 @@ jobs:
             target/x86_64-apple-darwin/release/sfxrs \
             target/aarch64-apple-darwin/release/sfxrs
           lipo -info sfxrs
+          lipo -create -output sfxrs-cli \
+            target/x86_64-apple-darwin/release/sfxrs-cli \
+            target/aarch64-apple-darwin/release/sfxrs-cli
+          lipo -info sfxrs-cli
 
       - name: Package
         run: |
           version="${GITHUB_REF_NAME#v}"
           name="sfxrs-${version}-macos-universal"
           mkdir "$name"
-          cp sfxrs README.md LICENSE "$name/"
+          cp sfxrs sfxrs-cli README.md LICENSE "$name/"
           zip -r "${name}.zip" "$name"
 
       - uses: actions/upload-artifact@v4

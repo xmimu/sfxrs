@@ -16,8 +16,10 @@
 //! `sfxrs`'s `main.rs`.
 
 pub mod audio;
+pub mod cli;
 pub mod params;
 pub mod presets;
 pub mod project;
 pub mod synth;
+#[cfg(feature = "gui")]
 pub mod ui;

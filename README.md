@@ -18,6 +18,30 @@ cargo run --release
 
 主界面显示当前参数生成的完整离线波形，并会在修改参数、选择预设、随机化、变异、重置或加载工程后刷新。低通、高通及其扫描参数仅在“启用滤波器”选中时生效；预设和随机化在生成非默认滤波器参数时会自动启用它。
 
+## 命令行
+
+同一个 `sfxrs` 可执行文件也提供 CLI。默认构建保留 GUI；纯 CLI 构建可用 `cargo build --release --no-default-features`，无需音频输出设备或桌面依赖。没有子命令时，默认构建启动桌面界面。预构建发布包同时包含独立控制台程序 `sfxrs-cli`（Windows 为 `sfxrs-cli.exe`）。
+
+```sh
+# 生成带固定 seed 的激光音效
+sfxrs render --preset laser-shoot --seed 42 --output laser.wav
+
+# 生成随机音效并同时保存工程，方便后续复现或修改
+sfxrs render --random --seed 42 --output random.wav --save-project random.json
+
+# 根据工程渲染，覆盖导出格式
+sfxrs render --project random.json --sample-rate 48000 --bit-depth 24 --output final.wav
+
+# 变异工程中的参数；预设列表和工程查看
+sfxrs render --mutate random.json --seed 9 --output variant.wav
+sfxrs preset list
+sfxrs project show random.json
+```
+
+`render` 必须且只能选择 `--project`、`--preset`、`--random`、`--mutate` 之一。支持的预设 ID 为 `pickup-coin`、`laser-shoot`、`explosion`、`powerup`、`hit-hurt`、`jump`、`blip-select`。支持的采样率为 8000、11025、16000、22050、24000、32000、44100、48000 Hz，位深为 8、16、24-bit PCM。未指定 seed 时使用随机 seed；指定后可在相同版本中复现生成参数。错误信息写入 stderr，出错时返回非零退出码。
+
+可移植的 agent skill 位于 [`skills/sfxrs/SKILL.md`](skills/sfxrs/SKILL.md)。
+
 ## 工程与导出
 
 工程文件是带 `version` 字段的 JSON，可从“加载工程”和“保存工程”操作，保存合成参数及导出格式。只支持当前版本 `1` 的工程；首版有意不兼容原版二进制 `.sfs` 文件。

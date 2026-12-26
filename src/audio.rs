@@ -4,11 +4,11 @@
 //! sfxr engine) and then resampled to the requested [`ExportSettings`] rate
 //! for playback or file export.
 
-use std::{
-    path::Path,
-    sync::{Arc, Mutex},
-};
+use std::path::Path;
+#[cfg(feature = "gui")]
+use std::sync::{Arc, Mutex};
 
+#[cfg(feature = "gui")]
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use thiserror::Error;
 
@@ -26,14 +26,19 @@ const MAX_RENDER_FRAMES: usize = SAMPLE_RATE as usize * 60;
 /// Errors that can occur while previewing or exporting a sound.
 #[derive(Debug, Error)]
 pub enum AudioError {
+    #[cfg(feature = "gui")]
     #[error("no default audio output device is available")]
     NoOutputDevice,
+    #[cfg(feature = "gui")]
     #[error("could not query the default audio configuration: {0}")]
     DefaultConfig(#[from] cpal::DefaultStreamConfigError),
+    #[cfg(feature = "gui")]
     #[error("could not create audio stream: {0}")]
     BuildStream(#[from] cpal::BuildStreamError),
+    #[cfg(feature = "gui")]
     #[error("could not start audio stream: {0}")]
     PlayStream(#[from] cpal::PlayStreamError),
+    #[cfg(feature = "gui")]
     #[error("unsupported audio sample format: {0:?}")]
     UnsupportedSampleFormat(cpal::SampleFormat),
     #[error("could not write WAV file: {0}")]
@@ -46,16 +51,19 @@ pub enum AudioError {
 ///
 /// Holds the `cpal` output stream open for the lifetime of the app; call
 /// [`PreviewAudio::play`] to (re)start playback of a sound.
+#[cfg(feature = "gui")]
 pub struct PreviewAudio {
     source: Arc<Mutex<Option<Playback>>>,
     _stream: cpal::Stream,
 }
 
+#[cfg(feature = "gui")]
 struct Playback {
     samples: Vec<f32>,
     position: usize,
 }
 
+#[cfg(feature = "gui")]
 impl PreviewAudio {
     /// Opens the default output device and starts a playback stream.
     ///
@@ -179,6 +187,7 @@ pub fn resample(samples: &[f32], output_rate: u32) -> Vec<f32> {
         .collect()
 }
 
+#[cfg(feature = "gui")]
 fn quantize_for_pcm(samples: Vec<f32>, depth: BitDepth) -> Vec<f32> {
     samples
         .into_iter()
@@ -212,6 +221,7 @@ pub fn render_sound(params: SoundParams) -> Result<Vec<f32>, AudioError> {
     Ok(samples)
 }
 
+#[cfg(feature = "gui")]
 fn render_samples(
     output_len: usize,
     channels: usize,
@@ -233,6 +243,7 @@ fn render_samples(
     frames
 }
 
+#[cfg(feature = "gui")]
 fn fill_f32(output: &mut [f32], channels: usize, source: &Arc<Mutex<Option<Playback>>>) {
     let samples = render_samples(output.len(), channels, source);
     for (frame, sample) in output.chunks_exact_mut(channels).zip(samples) {
@@ -240,6 +251,7 @@ fn fill_f32(output: &mut [f32], channels: usize, source: &Arc<Mutex<Option<Playb
     }
 }
 
+#[cfg(feature = "gui")]
 fn fill_i16(output: &mut [i16], channels: usize, source: &Arc<Mutex<Option<Playback>>>) {
     let samples = render_samples(output.len(), channels, source);
     for (frame, sample) in output.chunks_exact_mut(channels).zip(samples) {
@@ -247,6 +259,7 @@ fn fill_i16(output: &mut [i16], channels: usize, source: &Arc<Mutex<Option<Playb
     }
 }
 
+#[cfg(feature = "gui")]
 fn fill_u16(output: &mut [u16], channels: usize, source: &Arc<Mutex<Option<Playback>>>) {
     let samples = render_samples(output.len(), channels, source);
     for (frame, sample) in output.chunks_exact_mut(channels).zip(samples) {

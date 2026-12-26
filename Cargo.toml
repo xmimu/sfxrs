@@ -6,11 +6,22 @@ description = "A cross-platform, Rust port of the sfxr sound-effect generator"
 license = "MIT"
 
 [dependencies]
-cpal = "0.15"
-eframe = { version = "0.31", default-features = true }
+clap = { version = "4", features = ["derive"] }
+cpal = { version = "0.15", optional = true }
+eframe = { version = "0.31", default-features = true, optional = true }
 hound = "3.5"
 rand = "0.8"
-rfd = "0.15"
+rfd = { version = "0.15", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
+
+[features]
+default = ["gui"]
+gui = ["dep:cpal", "dep:eframe", "dep:rfd"]
+cli = []
+
+[[bin]]
+name = "sfxrs-cli"
+path = "src/bin/sfxrs-cli.rs"
+required-features = ["cli"]
