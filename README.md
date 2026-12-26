@@ -4,7 +4,7 @@
 
 ## 下载预构建版本
 
-无需自行编译，可在 [Releases](../../releases) 页面下载 Windows / Linux / macOS 三平台的压缩包。
+无需自行编译，可在 [Releases](../../releases) 页面下载 Windows / Linux / macOS 三平台的应用压缩包。每个版本还提供三种平台对应的 `sfxrs-skill-<version>-<platform>.zip`，其中包含 `SKILL.md` 和该平台的独立 `sfxrs-cli`。将 skill 压缩包解压到 agent 的 skills 目录即可安装。
 
 ## 运行
 
@@ -40,7 +40,7 @@ sfxrs project show random.json
 
 `render` 必须且只能选择 `--project`、`--preset`、`--random`、`--mutate` 之一。支持的预设 ID 为 `pickup-coin`、`laser-shoot`、`explosion`、`powerup`、`hit-hurt`、`jump`、`blip-select`。支持的采样率为 8000、11025、16000、22050、24000、32000、44100、48000 Hz，位深为 8、16、24-bit PCM。未指定 seed 时使用随机 seed；指定后可在相同版本中复现生成参数。错误信息写入 stderr，出错时返回非零退出码。
 
-可移植的 agent skill 位于 [`skills/sfxrs/SKILL.md`](skills/sfxrs/SKILL.md)。
+可移植的 agent skill 源文件位于 [`skills/sfxrs/SKILL.md`](skills/sfxrs/SKILL.md)。发布版 skill 压缩包还附带无需 Rust 工具链的对应平台 CLI。
 
 ## 工程与导出
 

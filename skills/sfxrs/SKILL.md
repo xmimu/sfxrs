@@ -10,8 +10,9 @@ Use the `sfxrs` command-line program to create WAV sound effects. It runs withou
 ## Find the executable
 
 1. Check whether `sfxrs-cli` or `sfxrs` is available on `PATH` by running its `--version` command. Prefer `sfxrs-cli` for a standalone console binary.
-2. If neither is available and this repository is present, build the standalone binary with `cargo build --release --no-default-features --features cli --bin sfxrs-cli`, then use `target/release/sfxrs-cli` (on Windows, `target/release/sfxrs-cli.exe`).
-3. If neither is available, tell the user that the CLI must be installed or built; do not claim that a file was created.
+2. If this skill was installed from a platform release archive, use the bundled executable at `bin/sfxrs-cli` (on Windows, `bin/sfxrs-cli.exe`). Run its `--version` command before using it.
+3. If no bundled executable or PATH command is available and this repository is present, build with `cargo build --release --no-default-features --features cli --bin sfxrs-cli`, then use `target/release/sfxrs-cli` (on Windows, `target/release/sfxrs-cli.exe`).
+4. If no executable is available, tell the user that the CLI must be installed or built; do not claim that a file was created.
 
 ## Commands
 
