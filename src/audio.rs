@@ -190,6 +190,9 @@ pub fn resample(samples: &[f32], output_rate: u32) -> Vec<f32> {
 
 /// Arbitrary-rate linear resampler from `input_rate` to `output_rate`.
 pub fn resample_from_rate(samples: &[f32], input_rate: u32, output_rate: u32) -> Vec<f32> {
+    if input_rate == 0 || output_rate == 0 {
+        return Vec::new();
+    }
     if input_rate == output_rate || samples.is_empty() {
         return samples.to_vec();
     }
@@ -222,6 +225,9 @@ fn quantize_for_pcm(samples: Vec<f32>, depth: BitDepth) -> Vec<f32> {
 
 /// Synthesizes `params` to completion at [`SAMPLE_RATE`] and returns the raw
 /// float samples in `-1.0..=1.0`.
+///
+/// Fails with [`AudioError::RenderLimitExceeded`] if the sound does not
+/// finish within `MAX_RENDER_FRAMES` (60 seconds).
 pub fn render_sound(params: SoundParams) -> Result<Vec<f32>, AudioError> {
     let mut synth = Synthesizer::new(params);
     let mut samples = Vec::new();
@@ -340,5 +346,12 @@ mod tests {
         let upsampled = resample_from_rate(&samples, 8_000, 48_000);
         assert_eq!(upsampled.len(), 48_000);
         assert!((upsampled[0] - 1.0).abs() < 1e-5);
+    }
+
+    #[test]
+    fn arbitrary_resampling_with_zero_rate_returns_empty() {
+        let samples = vec![1.0; 8_000];
+        assert!(resample_from_rate(&samples, 0, 48_000).is_empty());
+        assert!(resample_from_rate(&samples, 8_000, 0).is_empty());
     }
 }

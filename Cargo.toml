@@ -1,6 +1,6 @@
 [package]
 name = "sfxrs"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2024"
 description = "A cross-platform, Rust port of the sfxr sound-effect generator"
 license = "MIT"

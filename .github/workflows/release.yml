@@ -152,4 +152,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: artifacts/*.zip
-          generate_release_notes: true
+          body: |
+            ## CLI and agent skill
+
+            - Added a standalone headless `sfxrs-cli` binary to each platform archive.
+            - Added platform-specific skill archives containing `SKILL.md` and the matching CLI binary, ready for agent installation.
+            - Fixed release packaging so the skill staging directory does not conflict with the `sfxrs` application binary.
+
+            ## Live preview sample-rate fix (PR #1)
+
+            - Live preview now resamples audio to the output device's native sample rate after applying the selected export sample rate and bit depth. This fixes the speed and pitch mismatch when previewing sounds with custom export rates.
+            - Added zero-rate handling to the arbitrary-rate resampler and restored the 60-second render-limit documentation.
