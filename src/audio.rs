@@ -2,7 +2,7 @@
 //!
 //! Sounds are always synthesized at [`SAMPLE_RATE`] (matching the original
 //! sfxr engine) and then resampled to the requested [`ExportSettings`] rate
-//! for playback or file export.
+//! for file export, or accurately simulated at the hardware output rate for preview.
 
 use std::path::Path;
 #[cfg(feature = "gui")]
@@ -54,6 +54,7 @@ pub enum AudioError {
 #[cfg(feature = "gui")]
 pub struct PreviewAudio {
     source: Arc<Mutex<Option<Playback>>>,
+    device_sample_rate: u32,
     _stream: cpal::Stream,
 }
 
@@ -75,6 +76,7 @@ impl PreviewAudio {
             .default_output_device()
             .ok_or(AudioError::NoOutputDevice)?;
         let config = device.default_output_config()?;
+        let device_sample_rate = config.sample_rate().0;
         let channels = usize::from(config.channels());
         let source = Arc::new(Mutex::new(None));
         let error_callback = |error| eprintln!("音频输出错误：{error}");
@@ -113,20 +115,35 @@ impl PreviewAudio {
 
         Ok(Self {
             source,
+            device_sample_rate,
             _stream: stream,
         })
     }
 
-    /// Renders `params`, resamples and quantizes it to `settings`, and
-    /// starts playback (replacing any sound currently playing).
+    /// Renders `params`, accurately simulates `settings` (resampling & bit quantization),
+    /// and matches the hardware device sample rate so that preview pitch and speed
+    /// 100% match the exported WAV file.
     pub fn play(&self, params: SoundParams, settings: ExportSettings) -> Result<(), AudioError> {
-        let samples = quantize_for_pcm(
-            resample(&render_sound(params)?, settings.sample_rate.as_u32()),
-            settings.bit_depth,
-        );
+        let base_samples = render_sound(params)?;
+        let target_rate = settings.sample_rate.as_u32();
+
+        // 1. Resample to target export rate (simulating bandwidth / aliasing)
+        let exported_rate_samples = resample(&base_samples, target_rate);
+
+        // 2. Quantize to target PCM bit depth (simulating 8/16/24-bit PCM)
+        let quantized = quantize_for_pcm(exported_rate_samples, settings.bit_depth);
+
+        // 3. Upsample to hardware device sample rate (e.g. 48kHz) so audio card
+        // plays at 1.0x pitch and duration without speeding up or slowing down.
+        let final_playback_samples = if target_rate == self.device_sample_rate {
+            quantized
+        } else {
+            resample_from_rate(&quantized, target_rate, self.device_sample_rate)
+        };
+
         if let Ok(mut source) = self.source.lock() {
             *source = Some(Playback {
-                samples,
+                samples: final_playback_samples,
                 position: 0,
             });
         }
@@ -167,18 +184,20 @@ pub fn export_wav(
 }
 
 /// Linearly resamples `samples` (recorded at [`SAMPLE_RATE`]) to `output_rate`.
-///
-/// This is a simple linear interpolation resampler with no anti-aliasing
-/// filter; it is adequate for sfxr-style effects but not hi-fi audio.
 pub fn resample(samples: &[f32], output_rate: u32) -> Vec<f32> {
-    if output_rate == SAMPLE_RATE || samples.is_empty() {
+    resample_from_rate(samples, SAMPLE_RATE, output_rate)
+}
+
+/// Arbitrary-rate linear resampler from `input_rate` to `output_rate`.
+pub fn resample_from_rate(samples: &[f32], input_rate: u32, output_rate: u32) -> Vec<f32> {
+    if input_rate == output_rate || samples.is_empty() {
         return samples.to_vec();
     }
 
-    let output_len = ((samples.len() as u64 * output_rate as u64) / SAMPLE_RATE as u64) as usize;
+    let output_len = ((samples.len() as u64 * output_rate as u64) / input_rate as u64) as usize;
     (0..output_len)
         .map(|index| {
-            let source = index as f64 * SAMPLE_RATE as f64 / output_rate as f64;
+            let source = index as f64 * input_rate as f64 / output_rate as f64;
             let left = source.floor() as usize;
             let right = (left + 1).min(samples.len() - 1);
             let fraction = (source - left as f64) as f32;
@@ -203,9 +222,6 @@ fn quantize_for_pcm(samples: Vec<f32>, depth: BitDepth) -> Vec<f32> {
 
 /// Synthesizes `params` to completion at [`SAMPLE_RATE`] and returns the raw
 /// float samples in `-1.0..=1.0`.
-///
-/// Fails with [`AudioError::RenderLimitExceeded`] if the sound does not
-/// finish within `MAX_RENDER_FRAMES` (60 seconds).
 pub fn render_sound(params: SoundParams) -> Result<Vec<f32>, AudioError> {
     let mut synth = Synthesizer::new(params);
     let mut samples = Vec::new();
@@ -271,7 +287,7 @@ fn fill_u16(output: &mut [u16], channels: usize, source: &Arc<Mutex<Option<Playb
 mod tests {
     use std::fs;
 
-    use super::{SAMPLE_RATE, export_wav, render_sound, resample};
+    use super::{SAMPLE_RATE, export_wav, render_sound, resample, resample_from_rate};
     use crate::params::{ExportSettings, SampleRate, SoundParams};
 
     #[test]
@@ -316,5 +332,13 @@ mod tests {
             resample(&samples, SampleRate::Hz48000.as_u32()).len(),
             48_000
         );
+    }
+
+    #[test]
+    fn arbitrary_resampling_scales_correctly() {
+        let samples = vec![1.0; 8_000];
+        let upsampled = resample_from_rate(&samples, 8_000, 48_000);
+        assert_eq!(upsampled.len(), 48_000);
+        assert!((upsampled[0] - 1.0).abs() < 1e-5);
     }
 }
